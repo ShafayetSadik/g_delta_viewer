@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>G Delta</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="vendor/maplibre-gl.css">
+  <link rel="stylesheet" href="style.css">
+  <script src="vendor/maplibre-gl.js"></script>
+  <script src="vendor/pmtiles.js"></script>
+</head>
+<body>
+  <header>
+    <div class="logo"><i data-icon="sprout"></i></div>
+    <strong>G Delta</strong>
+    <span id="survey"><i data-icon="map-pin"></i><span id="title"></span></span>
+    <nav hidden>
+      <button id="open"><i data-icon="folder-open"></i>Open</button>
+      <button id="export" class="primary"><i data-icon="download"></i>Export</button>
+    </nav>
+  </header>
+  <main>
+    <div id="map"></div>
+    <section id="layers" class="surface" hidden>
+      <button id="toggle" aria-expanded="true"><i data-icon="layers"></i>Layers<i data-icon="chevron-up"></i></button>
+      <div id="rows"></div>
+    </section>
+    <aside id="card" aria-live="polite" class="surface" hidden></aside>
+    <div id="controls" hidden>
+      <div class="surface">
+        <button id="in" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>
+        <button id="out" title="Zoom out" aria-label="Zoom out"><i data-icon="minus"></i></button>
+      </div>
+      <button id="fit" class="surface" title="Fit survey" aria-label="Fit survey"><i data-icon="scan"></i></button>
+    </div>
+    <div id="coordinates" hidden><i data-icon="crosshair"></i><span></span></div>
+    <div id="notice" role="status" hidden></div>
+  </main>
+  <dialog></dialog>
+  <script type="module" src="viewer.js"></script>
+</body>
+</html>
