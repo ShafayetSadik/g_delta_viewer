@@ -4,13 +4,13 @@ Updated 21 December 2026. The 2D viewer, saved surveys, linked records, raster V
 
 ## 1. Product scope
 
-The primary action is clicking a plot on the orthophoto to inspect farmer information. VARI analysis supplies a map overlay (plot average or pixel heatmap), per-plot statistics in a separate popup and a short rice-harvest note. A static export carries the selected data and viewer to an HTTP host, including a Vercel preset with strict privacy rules.
+The primary action is clicking a plot on the orthophoto to inspect farmer information. VARI analysis supplies a map overlay (plot average or pixel heatmap), a separate popup with each plot's mean and crop-stage advice. A static export carries the selected data and viewer to an HTTP host, including a Vercel preset with strict privacy rules.
 
 **All survey inputs are read-only.** Preserve original imagery, geometry, attributes, projections, encodings and index files. Never create sidecars beside them. Use temporary storage for median calculations, `state/` for saved surveys and cached statistics, and `exports/` for packages. Exercise destructive scenarios only on generated temporary fixtures. Geometry editing, source repair and 3D visualization are outside scope.
 
 **Nothing loads automatically.** The user chooses every file in the survey form. A new project must therefore state which files are needed, and the form does this.
 
-**Non-goals:** editing plots, correcting farmer data, agronomic recommendations beyond the fixed harvest note, multi-user accounts, and any server-side storage in the static export.
+**Non-goals:** editing plots, correcting farmer data, agronomic recommendations beyond the crop-stage guide, multi-user accounts, and any server-side storage in the static export.
 
 ## 2. Reference survey (Banurabad)
 
@@ -100,9 +100,9 @@ Each vector section has separate **Geometry (.shp)**, **Attributes (.dbf)**, **P
 | Display controls | Mode, opacity, legend toggle, **Only inside farmer plots** (off at start) and **Colour range**. The legend shows low and high values without running together. |
 | Colour range | Default −0.2 to 0.6 (fixed display constant, no data-derived or documented source). Invalid or reversed ranges are refused. Statistics ignore the range. |
 | Plot statistics | Background, one plot at a time, resumable from `state/vari/`. Mean, median, minimum, maximum, population standard deviation, valid pixel count and coverage. NoData, non-finite and off-footprint pixels excluded. White margins excluded when masking is on. |
-| Plot popup | Heading **Plot #id**, statistics, **Rice near harvest** note at the bottom for plots, scrolling when tall. Separately dismissible, reopened with **Show VARI**. A plot with no valid pixels says so. |
+| Plot popup | Heading **VARI analysis**, **Mean VARI**, provisional crop stage and advice. No other statistics. Separately dismissible, reopened with **Show VARI**. A plot with no valid pixels says so. |
 | Calculating | "Calculating plot statistics…" until the plot is done. |
-| Rice note | Fixed English text from `harvestAdvice()`: low VARI is common as rice ripens, do not add fertilizer on VARI alone, plus four sign-and-action pairs. Same for every survey and export. |
+| Crop stage | Chosen from the plot mean using `STAGES`: above −0.010 early, above −0.030 active, above −0.050 late, otherwise advanced maturity. Means outside the supplied guide (−0.005 to −0.080) use the nearest stage. Same for GeoTIFF and RGB-derived VARI and for exports. |
 
 ## 5. Interface acceptance
 
@@ -203,14 +203,14 @@ The original software-rendered p95 highlight time was 153 ms against the 100 ms 
 ### Release status
 
 - **Implemented and exercised:** local viewing, per-file inputs, saved surveys with a start screen, record links, raster VARI statistics and maps, theme switching, static and Vercel export with privacy filtering, basic recovery, Linux one-click setup, 24 passing tests and a published Vercel site.
-- **Real-data validation pending:** confirm authoritative plot IDs, representative farmer matches, the VARI interpretation (including the colour range and the fixed harvest note) and known-good plot readings. The 122 plot means (−0.124 to 0.085) only partly overlap the user's reported range of −0.01 to −0.07.
+- **Real-data validation pending:** confirm authoritative plot IDs, representative farmer matches, the VARI interpretation (including the colour range and the crop-stage guide) and known-good plot readings. The 122 plot means (−0.124 to 0.085) only partly overlap the user's reported range of −0.01 to −0.07.
 - **Further hardening:** verify `run.bat` and the viewer on real Windows, GPU behaviour, larger datasets and full-resolution exports. Measure whether larger surveys need tiled vectors.
 
 ### Decisions awaiting the user
 
 1. Fit the colour range to the survey's plot data, or keep −0.2 to 0.6.
 2. Tick **Hide white image margins** by default when an orthophoto is chosen.
-3. Provide the harvest note in Bangla or make it editable per survey.
+3. Provide the crop-stage advice in Bangla or make it editable per survey.
 4. Rename the GitHub repository from `g_delta_viewer` to match the project name.
 5. Correct the git author email, which blocks Vercel deploys from inside the repository.
 6. Stop the old server on port 8766, delete the `vari-viewer` branch and clear unused folders in `exports/`.

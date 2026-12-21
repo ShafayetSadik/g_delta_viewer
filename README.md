@@ -112,7 +112,7 @@ Choose only one VARI source: raster, RGB calculation or point/polygon data.
 
 1. **Layers** (bottom left) toggles the imagery, farmer boundaries and the VARI layer. Expand a row for opacity, **Fit layer**, record selection and the legend.
 2. Click inside a plot, or pick it from the layer's record list. The card heading is the plot ID when mapped, otherwise the shapefile record number, for example **Plot #53**. It shows the mapped area in hectares, the plot's attributes and the linked farmer records.
-3. The separate **VARI analysis** popup shows the plot's statistics. Close it independently and use **Show VARI** to reopen it. It ends with a short **Rice near harvest** note (see below).
+3. The separate **VARI analysis** popup shows the plot's **Mean VARI**, its provisional crop stage and the recommended activities for that stage (see below). Close it independently and use **Show VARI** to reopen it.
 4. **Zoom to feature** zooms in on the plot. Clicking empty map space, closing the card or pressing Escape clears the selection.
 
 ### Overlapping plots and several farmers
@@ -122,9 +122,20 @@ Choose only one VARI source: raster, RGB calculation or point/polygon data.
 - A point on a shared edge can match both plots. Two polygons link only if they share interior area.
 - For Banurabad (current files): 134 plot-to-farmer links, 133 distinct farmers. 102 plots have at least one candidate farmer (77 with one, 21 with two, two with three, one with four, one with five), 20 have none, and one farmer point lies in two plots. These are candidate relationships. Only a confirmed shared plot ID or reference records can validate ownership.
 
-### Rice near harvest note
+### Crop stage and advice
 
-Below the VARI numbers, each plot popup shows a short note: low VARI is common as rice ripens, so do not add fertilizer on VARI alone. A four-line table pairs what you see in the field with what to do: golden mature grain (check grain moisture, then harvest), yellow or brown leaves (often normal, not proof of nutrient deficiency), grain still filling (inspect before irrigating or treating), and patches drying early (check for disease, water stress or uneven ripening). The wording is fixed text in `harvestAdvice()` in `app/web/viewer.js`. It appears for every survey and every export, in English only.
+The popup picks the message from the plot's mean VARI:
+
+| Mean VARI | Crop stage (provisional) | Advice in short |
+| --- | --- | --- |
+| above −0.010 | Early / ongoing ripening | Keep monitoring, inspect panicles and grain, plan equipment and labour. Do not cut based on VARI alone. |
+| −0.010 to above −0.030 | Active ripening | Inspect grain maturity, gradually reduce irrigation, prepare drainage and harvest arrangements. |
+| −0.030 to above −0.050 | Late ripening | Check for 80–85% straw-coloured grains and measure moisture. Harvest at around 20–25% if grains are firm. |
+| −0.050 and below | Advanced maturity / potential harvest stage | Assess harvest readiness immediately. If mature, harvest without delay and arrange threshing, cleaning and drying. |
+
+The supplied guide covers −0.005 to −0.080 only. Means outside it use the nearest stage. In the Banurabad survey that is 48 of 122 plots: 26 above −0.005 and 22 below −0.080.
+
+The same rules apply to a VARI GeoTIFF and to **Calculate from orthophoto**, in every survey and export. The guide is for ripening rice, so it does not suit a survey flown earlier in the season or another crop. Point or polygon observations have no plot mean and show their readings without a stage. The ranges and English wording are in `STAGES` in `app/web/viewer.js`.
 
 ### Other details
 
@@ -152,11 +163,11 @@ The default range is **−0.2 to 0.6**, with five colours from red through orang
 
 ### Plot statistics
 
-With farmer polygons loaded, the viewer calculates every plot in the background and caches the results in `state/vari/`. The first calculation of the Banurabad raster takes a while; later opens are instant. The popup shows **Plot mean**, **Median**, **Minimum**, **Maximum**, **Std. deviation** (population) and **Valid pixels**. Until a plot is done the popup says "Calculating plot statistics…".
+With farmer polygons loaded, the viewer calculates every plot in the background and caches the results in `state/vari/`. The first calculation of the Banurabad raster takes a while; later opens are instant. The popup shows only the mean. Median, minimum, maximum, population standard deviation, valid pixel count and coverage are still calculated and kept in the cache and in exports. Until a plot is done the popup says "Calculating plot statistics…".
 
 - Statistics use native raster resolution, even when the map uses overviews.
 - They exclude NoData, non-finite values and pixels outside the orthophoto's valid footprint. With **Hide white image margins** on, masked margins are excluded too.
-- Plots partly outside the raster report a **coverage** below 100% (three Banurabad plots).
+- Plots partly outside the raster have a stored `coverage` below 1 (three Banurabad plots).
 - The cache is keyed by the input file signatures and settings. Changing a file or option starts a new calculation.
 
 ## Export and share

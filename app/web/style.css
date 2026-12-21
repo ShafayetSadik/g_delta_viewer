@@ -227,10 +227,9 @@ progress { width: 100% }
 .analysis { background: #e3f4cd; color: #356510 }
 .advice { display: grid; gap: 6px; border-top: 1px solid var(--line); padding-top: 10px; font-size: 12px; line-height: 1.4 }
 .advice p { margin: 0 }
-.advice dd { text-align: left; font-weight: 450 }
-.advice dl { font-size: 12px; line-height: 1.35; gap: 5px 10px }
-.plot-summary { display: grid; gap: 3px; font-size: 12px; font-variant-numeric: tabular-nums }
-.plot-summary .spread:first-child { color: var(--green); font-size: 15px; margin-bottom: 4px }
+.advice strong { font-size: 14px }
+.plot-summary { display: grid; gap: 8px; font-size: 12px; font-variant-numeric: tabular-nums }
+.plot-summary .spread:first-child { color: var(--green); font-size: 15px }
 .options .pair { margin-top: 8px }
 .options input[type=number] { width: 100%; min-width: 0; padding: 4px; height: 32px }
 .file-path { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 6px }

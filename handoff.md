@@ -37,7 +37,7 @@ Updated 21 December 2026. The local viewer, saved surveys, raster VARI analysis,
 | `app/exporter.py` | Preset estimates, field filtering, Vercel farmer filtering, static WebP tiles and PMTiles, cancellation, staging locks, recovery and publication. |
 | `app/web/index.html`, `style.css`, `ui.js` | Page shell, theme bootstrap, responsive styling, shared controls. The title and logo say "Vari Analysis". |
 | `app/web/workspace.js` | Start screen, survey form (per-file rows, preview, field mapping), export dialog, job progress. |
-| `app/web/viewer.js` | MapLibre layers, selection, VARI card and plot summary, harvest note, legends, coordinate readout, theme switch. |
+| `app/web/viewer.js` | MapLibre layers, selection, VARI card with plot mean and crop-stage advice, legends, coordinate readout, theme switch. |
 | `tests/test_survey.py`, `test_analysis.py`, `test_recovery.py` | 24 tests on temporary fixtures. |
 
 ### Survey model (`app/project.py`)
@@ -62,7 +62,7 @@ Updated 21 December 2026. The local viewer, saved surveys, raster VARI analysis,
 - `startScreen(canClose)` lists saved surveys with **Open**, **Edit files**, **Remove** (confirm) and **New survey**. On first launch with none saved it shows the form and cannot be closed with Escape. The header **Open** button calls `startScreen(!!cfg.layers)`.
 - `openDialog(options, id, problem)` prefills the form. `vectorInput` has `set()` and restores the saved key and values (a bug that erased Shared plot ID and VARI mappings on edit was fixed).
 - The default display mode is **Plot average** when plots exist (`averages` is listed first). The legend labels use separate spans (this fixed "-0.20.6").
-- `harvestAdvice()` appends the **Rice near harvest** note to the VARI card for `land` plots. It is fixed English text for every survey and export.
+- `plotSummary()` shows a plot's mean VARI plus the provisional crop stage and advice chosen from `STAGES` by that mean (limits −0.01, −0.03, −0.05; means outside the supplied −0.005 to −0.080 guide use the nearest stage). It reads the `analysis` layer, so a VARI GeoTIFF and RGB calculation behave the same. The other statistics stay in the manifest and cache but are not displayed. It replaced the fixed "Rice near harvest" note.
 - The VARI card has `max-height: min(420px, 50dvh)` and scrolls.
 - Theme key is `vari-viewer-theme`; the bootstrap script in `index.html` falls back once to `g-delta-theme`. The default is light.
 - `attributes()` uses `f.geometry?.type` because exported farmer records have no geometry.
@@ -213,7 +213,7 @@ Rasterio warns `NotGeoreferencedWarning` once per process when export workers st
 | --- | --- |
 | 17 December | Light 2D viewer, linked records and static export (as "G Delta Viewer"). Phase F measurements. |
 | 20 December | DBF, PRJ and CPG support. Auto-discovery removed: every file is chosen by hand with its own Browse button. VARI raster and RGB analysis added by Codex. The land SHP was replaced (122 polygons). |
-| 21 December | Saved surveys and start screen. Rename to VARI Viewer (project, docs, folder, theme key) with "Vari Analysis" kept in the viewer. Plot average default. Rice-near-harvest note. First Vercel deployment and farmer details for linked plots only. Codex code review fixes. `run.bat`, `run.sh` and root `requirements.txt`. Committed, pushed and merged to `main`. GitHub disconnected from Vercel. |
+| 21 December | Saved surveys and start screen. Rename to VARI Viewer (project, docs, folder, theme key) with "Vari Analysis" kept in the viewer. Plot average default. Rice-near-harvest note. First Vercel deployment and farmer details for linked plots only. Codex code review fixes. `run.bat`, `run.sh` and root `requirements.txt`. Committed, pushed and merged to `main`. GitHub disconnected from Vercel. Later: the VARI popup shows only the plot mean and stage-specific advice; the live Vercel site still has the earlier popup until it is re-exported and redeployed. |
 
 ## 12. Remaining limits and open decisions
 
@@ -224,7 +224,7 @@ Rasterio warns `NotGeoreferencedWarning` once per process when export workers st
 - Offers made to the user and not yet decided:
   - Fit the VARI colour range to the survey's own plot data instead of the fixed −0.2 to 0.6.
   - Tick **Hide white image margins** by default whenever an orthophoto is chosen.
-  - Provide the harvest note in Bangla or make it configurable per survey.
+  - Provide the crop-stage advice in Bangla or make it configurable per survey.
   - Rename the GitHub repository from `g_delta_viewer` (done on GitHub, then update the local remote).
   - Correct the git author email (see section 7).
   - Stop the stale Codex server on port 8766.

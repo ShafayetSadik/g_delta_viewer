@@ -305,7 +305,6 @@ function inspect(f, hits = [f]) {
     showVari.hidden = false;
   };
   variCard.hidden = !variBody.childElementCount;
-  if (f.role === 'land' && !variCard.hidden) variBody.append(harvestAdvice());
   variBody.scrollTop = 0;
   card.replaceChildren(header, content, showVari, button('Zoom to feature', () => {
     fit(f.bounds, 19);
@@ -339,30 +338,29 @@ function collapse(value) {
   $('#toggle').setAttribute('aria-expanded', !value);
 }
 
-function harvestAdvice() {
-  const list = element('dl', '');
-  for (const [sign, action] of [
-    ['Golden, mature grain', 'Check grain moisture, then harvest.'],
-    ['Yellow or brown leaves', 'Often normal; not proof of nutrient deficiency.'],
-    ['Grain still filling', 'Inspect before irrigating or treating.'],
-    ['Patches drying early', 'Check for disease, water stress or uneven ripening.'],
-  ]) list.append(element('dt', '', sign), element('dd', '', action));
-  return element('section', 'advice', element('h4', '', 'Rice near harvest'),
-    element('p', '', 'Low VARI is common as rice ripens. Do not add fertilizer based on VARI alone.'), list);
-}
+// Provisional rice stages by plot mean VARI, greenest first. Each applies above its lower limit.
+// Means beyond either end use the nearest stage.
+const STAGES = [
+  [-0.01, 'Early / ongoing ripening', 'Continue crop monitoring. Inspect panicles and grain development. ' +
+    'Start planning harvesting equipment and labour. Do not cut yet based on VARI alone.'],
+  [-0.03, 'Active ripening', 'Inspect grain maturity in different parts of the field. Gradually reduce irrigation ' +
+    'according to field conditions. Prepare drainage channels and harvesting arrangements.'],
+  [-0.05, 'Late ripening', 'Check whether 80–85% of grains have turned straw-coloured. Measure grain moisture. ' +
+    'If grain moisture is around 20–25% and grains are firm, begin harvesting.'],
+  [-Infinity, 'Advanced maturity / potential harvest stage', 'Conduct immediate harvest-readiness assessment. ' +
+    'If maturity criteria are met, harvest without unnecessary delay. Arrange threshing, cleaning and drying ' +
+    'to minimize shattering and post-harvest losses.'],
+];
 
 function plotSummary(layer, id) {
   const stats = layer.stats[id];
   if (!stats) return message(layer.error || 'Calculating plot statistics…');
   if (!stats.count) return message('No valid VARI pixels in this plot.');
-  const summary = element('div', 'plot-summary');
-  for (const [name, value] of [
-    ['Plot mean', stats.mean.toFixed(4)], ['Median', stats.median.toFixed(4)],
-    ['Minimum', stats.minimum.toFixed(4)], ['Maximum', stats.maximum.toFixed(4)],
-    ['Std. deviation', stats.std.toFixed(4)],
-    ['Valid pixels', stats.count.toLocaleString()],
-  ]) summary.append(element('div', 'spread', name, element('strong', '', value)));
-  return summary;
+  const [, stage, advice] = STAGES.find(([limit]) => stats.mean > limit);
+  return element('div', 'plot-summary',
+    element('div', 'spread', 'Mean VARI', element('strong', '', stats.mean.toFixed(4))),
+    element('section', 'advice', element('h4', '', 'Crop stage (provisional)'),
+      element('strong', '', stage), element('p', '', advice)));
 }
 
 function heatTiles(layer) {
