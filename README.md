@@ -197,7 +197,7 @@ The preset starts with all farmer fields unchecked. **You must tick the eight fi
 
 ### Deploying
 
-The live Banurabad site is **https://banurabad-gdelta-vari.vercel.app** (Vercel project `banurabad-gdelta-vari`). The current published export is `exports/banurabad-vercel-bc11fbb0` (about 20 MB, 133 linked farmers).
+The live Banurabad site is **https://banurabad-gdelta-vari.vercel.app** (Vercel project `banurabad-gdelta-vari`). The current published export is `exports/banurabad-vercel-47788ba0` (about 20 MB, 133 linked farmers).
 
 1. Export with the **Vercel** preset and note the new folder name under `exports/`.
 2. **Copy that folder to a plain location outside the git repository**, with a `.vercel/project.json` inside it that links the project. Do not deploy from inside the repository: Vercel reads the latest git commit's author email and refuses the deploy (`TEAM_ACCESS_REQUIRED`) when that address is not a team member.

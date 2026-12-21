@@ -11,7 +11,7 @@ Updated 21 December 2026. The local viewer, saved surveys, raster VARI analysis,
 | Tests | 24 unit tests pass (`.venv/bin/python -m unittest discover -s tests`). |
 | Linux launcher | `run.sh` tested from scratch in a clean `ubuntu:24.04` container: installs Python and zenity, builds `.venv`, installs packages, starts the server, passes the 24 tests, and a second run skips setup. |
 | Windows launcher | `run.bat` **only partly verified** under Wine (silent Python 3.12.10 install, `.venv-win` creation and package install worked). The python.org download step and the server start could not be tested there. It needs one trial on a real Windows PC. |
-| Live site | https://banurabad-gdelta-vari.vercel.app, serving `exports/banurabad-vercel-bc11fbb0`. The Vercel project is `banurabad-gdelta-vari` and is **not** connected to GitHub. |
+| Live site | https://banurabad-gdelta-vari.vercel.app, serving `exports/banurabad-vercel-47788ba0`. The Vercel project is `banurabad-gdelta-vari` and is **not** connected to GitHub. |
 | Open survey | The saved survey **Banurabad** (`state/surveys/6901ea54d469.json`): orthophoto with white-margin masking, 122 farmer plots, 772 farmer records, `VARI.tif`. |
 
 ## 2. Working rules
@@ -136,7 +136,7 @@ Presets and maximum zoom: Standard 20, High 21, Full 22, Vercel 18. Standard, Hi
 - Tool: `npx vercel@latest`, signed in with `npx vercel login`. Project `banurabad-gdelta-vari` (`prj_bYp4y1HEKx5lUhaX36PNSCQSdE0K`).
 - **Do not deploy from inside the git repository.** Vercel attributes the latest commit's author email (the address is set in `git config`) and blocks the deploy with `TEAM_ACCESS_REQUIRED` when it does not belong to the team. The address recorded in the commits looks like a typo of the user's real one (check `git log --format=%ae`). Fix it with `git config user.email`, or keep deploying from a plain folder: copy the export outside the repo, add `.vercel/project.json` with the project and org ids, then run `npx vercel deploy --prod`.
 - `vercel link` run inside the repo connected the GitHub repository automatically. That connection was removed on 21 December 2026 with `vercel git disconnect --confirm-name banurabad-gdelta-vari` (the project's `link` is now `None`). Any `.env.local` token file `vercel` wrote was deleted, and `/.env.local` and `/.vercel/project.json` return 404 on the live site.
-- Published exports in `exports/`: `banurabad-vercel-4cc1775d` (first deploy), `banurabad-vercel-00c5ebdc` (approved fields), `banurabad-vercel-bc11fbb0` (rebuilt after the Codex review, **currently live**), plus two earlier Codex exports `banurabad-rgb-vercel-5788123f` and `banurabad-vari-vercel-1f1bf03f`. They are ignored by Git and can be deleted.
+- Published exports in `exports/`: `banurabad-vercel-4cc1775d` (first deploy), `banurabad-vercel-00c5ebdc` (approved fields), `banurabad-vercel-bc11fbb0` (rebuilt after the Codex review), `banurabad-vercel-47788ba0` (plot mean and crop-stage popup, **currently live**), plus two earlier Codex exports `banurabad-rgb-vercel-5788123f` and `banurabad-vari-vercel-1f1bf03f`. They are ignored by Git and can be deleted.
 
 ## 8. Banurabad snapshot (21 December 2026)
 
@@ -213,7 +213,7 @@ Rasterio warns `NotGeoreferencedWarning` once per process when export workers st
 | --- | --- |
 | 17 December | Light 2D viewer, linked records and static export (as "G Delta Viewer"). Phase F measurements. |
 | 20 December | DBF, PRJ and CPG support. Auto-discovery removed: every file is chosen by hand with its own Browse button. VARI raster and RGB analysis added by Codex. The land SHP was replaced (122 polygons). |
-| 21 December | Saved surveys and start screen. Rename to VARI Viewer (project, docs, folder, theme key) with "Vari Analysis" kept in the viewer. Plot average default. Rice-near-harvest note. First Vercel deployment and farmer details for linked plots only. Codex code review fixes. `run.bat`, `run.sh` and root `requirements.txt`. Committed, pushed and merged to `main`. GitHub disconnected from Vercel. Later: the VARI popup shows only the plot mean and stage-specific advice; the live Vercel site still has the earlier popup until it is re-exported and redeployed. |
+| 21 December | Saved surveys and start screen. Rename to VARI Viewer (project, docs, folder, theme key) with "Vari Analysis" kept in the viewer. Plot average default. Rice-near-harvest note. First Vercel deployment and farmer details for linked plots only. Codex code review fixes. `run.bat`, `run.sh` and root `requirements.txt`. Committed, pushed and merged to `main`. GitHub disconnected from Vercel. Later: the VARI popup shows only the plot mean and stage-specific advice; exported again and redeployed to Vercel with the same eight farmer fields. |
 
 ## 12. Remaining limits and open decisions
 
