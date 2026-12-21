@@ -1,4 +1,6 @@
+# Needs 64-bit Python 3.12, 3.13 or 3.14. run.bat and run.sh install these automatically.
 fastapi==0.168.1
+pydantic==2.14.4
 uvicorn==0.58.0
 rio-tiler==9.6.1
 rasterio==1.5.2

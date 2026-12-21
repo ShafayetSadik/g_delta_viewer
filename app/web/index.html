@@ -3,8 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <title>G Delta</title>
+  <title>Vari Analysis</title>
   <link rel="icon" href="data:,">
+  <script>
+    try {
+      if ((localStorage.getItem('vari-viewer-theme') ?? localStorage.getItem('g-delta-theme')) === 'dark') document.documentElement.dataset.theme = 'dark';
+    } catch {
+      // Storage can be disabled in embedded viewers.
+    }
+  </script>
   <link rel="stylesheet" href="vendor/maplibre-gl.css">
   <link rel="stylesheet" href="style.css">
   <script src="vendor/maplibre-gl.js"></script>
@@ -13,12 +20,21 @@
 <body>
   <header>
     <div class="logo"><i data-icon="sprout"></i></div>
-    <strong>G Delta</strong>
+    <strong>Vari Analysis</strong>
     <span id="survey"><i data-icon="map-pin"></i><span id="title"></span></span>
     <nav hidden>
       <button id="open"><i data-icon="folder-open"></i>Open</button>
       <button id="export" class="primary"><i data-icon="download"></i>Export</button>
     </nav>
+    <button id="theme" aria-label="Dark mode" aria-pressed="false">
+      <svg class="icon moon" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M20.8 13.3A9 9 0 0 1 10.7 3.2 9 9 0 1 0 20.8 13.3Z"/>
+      </svg>
+      <svg class="icon sun" viewBox="0 0 24 24" stroke-linecap="round" aria-hidden="true">
+        <circle cx="12" cy="12" r="4"/>
+        <path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>
+      </svg>
+    </button>
   </header>
   <main>
     <div id="map"></div>
@@ -26,7 +42,16 @@
       <button id="toggle" aria-expanded="true"><i data-icon="layers"></i>Layers<i data-icon="chevron-up"></i></button>
       <div id="rows"></div>
     </section>
-    <aside id="card" aria-live="polite" class="surface" hidden></aside>
+    <div id="inspection" hidden>
+      <aside id="card" aria-live="polite" class="surface"></aside>
+      <aside id="vari-card" class="surface" aria-labelledby="vari-title" hidden>
+        <div class="heading">
+          <h2 id="vari-title"><i data-icon="leaf"></i>VARI analysis</h2>
+          <button class="square" aria-label="Close VARI" title="Close VARI"><i data-icon="x"></i></button>
+        </div>
+        <div class="body" aria-live="polite"></div>
+      </aside>
+    </div>
     <div id="controls" hidden>
       <div class="surface">
         <button id="in" title="Zoom in" aria-label="Zoom in"><i data-icon="plus"></i></button>

@@ -38,11 +38,13 @@ export function select(options, value) {
 
 export const field = (label, control) => element('label', 'field', label, control);
 export const message = text => element('div', 'muted', text);
-export const human = name => name.replaceAll('_', ' ');
+export const human = name => name === 'SAMPLE_1' ? 'Value' : name.replaceAll('_', ' ');
 export const format = value => value == null || value === '' ? 'Unavailable' : value;
 
 export function modal(title) {
   const dialog = $('dialog');
+  dialog.classList.remove('survey', 'start');
+  dialog.oncancel = null;
   const body = element('div', 'body');
   const foot = element('footer', '');
   const error = element('div', 'error');

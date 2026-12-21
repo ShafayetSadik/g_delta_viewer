@@ -53,6 +53,7 @@ class Image:
             crs = CRS.from_user_input(ds.crs)
             self.crs = crs.sub_crs_list[0] if crs.is_compound else crs
             ll = Transformer.from_crs(self.crs, 4326, always_xy=True)
+            self.to_image = Transformer.from_crs(4326, self.crs, always_xy=True)
             corners = [(0, 0), (ds.width, 0), (ds.width, ds.height), (0, ds.height)]
             self.footprint = Polygon([ll.transform(*(ds.transform * xy)) for xy in corners])
             self.bounds = reader.get_geographic_bounds(rasterio.crs.CRS.from_epsg(4326))
@@ -63,12 +64,28 @@ class Image:
     def config(self):
         return dict(bounds=self.bounds, minzoom=self.minzoom, maxzoom=self.maxzoom)
 
+    def visible_point(self, point):
+        """Check a survey point against the native pixel and the displayed border mask."""
+        xy = self.to_image.transform(point.x, point.y)
+        ds = self.reader().dataset
+        row, col = ds.index(*xy)
+        if not (0 <= row < ds.height and 0 <= col < ds.width):
+            return False
+        rgb = next(ds.sample([xy], indexes=[1, 2, 3], masked=True))
+        if np.ma.is_masked(rgb):
+            return False
+        if self.mask is None or not (rgb >= 245).all():
+            return True
+        mask, affine = self.mask
+        row, col = rasterio.transform.rowcol(affine, *xy)
+        return not mask[row, col]
+
     def reader(self):
         image, reader = getattr(WORKER, "open", (None, None))
         if image is not self:
             if reader:
                 reader.close()
-            WORKER.open = None
+            WORKER.open = (None, None)
             if not hasattr(WORKER, "env"):
                 # A thread-owned GDAL environment lets the dataset be released quietly when the thread ends.
                 WORKER.env = rasterio.Env(GDAL_PAM_ENABLED="NO")
@@ -124,7 +141,7 @@ def release_worker():
     _, reader = getattr(WORKER, "open", (None, None))
     if reader:
         reader.close()
-    WORKER.open = None
+    WORKER.open = (None, None)
 
 
 @lru_cache(maxsize=384)

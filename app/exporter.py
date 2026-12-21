@@ -18,11 +18,12 @@ from pmtiles.writer import Writer
 from pydantic import BaseModel, Field
 
 import imagery
+from analysis import DEFAULT_RANGE
 from project import ROOT, WEB
 
 OUTPUT = ROOT / "exports"
 TMS = morecantile.tms.get("WebMercatorQuad")
-PRESETS = {"Standard": 20, "High": 21, "Full": 22}
+PRESETS = {"Standard": 20, "High": 21, "Full": 22, "Vercel": 18}
 
 
 class LayerChoice(BaseModel):
@@ -30,6 +31,9 @@ class LayerChoice(BaseModel):
     opacity: float = Field(default=1, ge=0, le=1)
     fields: list[str] = Field(default_factory=list)
     metric: str = ""
+    limits: tuple[float, float] = DEFAULT_RANGE
+    clip: bool = False
+    mode: str = "heatmap"
 
 
 class ExportRequest(BaseModel):
@@ -45,6 +49,19 @@ def package(project, request):
     result = dict(src, local=False, title=request.title.strip() or src["title"], layers={}, image=None,
                   defaults={key: dict(visible=c.visible, opacity=c.opacity, metric=c.metric if c.metric in c.fields else "")
                             for key, c in choices.items()})
+    result.pop("analysis", None)
+    if request.preset == "Vercel":
+        result["staticTiles"] = True
+    if "analysis" in choices and project.analysis:
+        choice = choices["analysis"]
+        low, high = choice.limits
+        if not -1e10 <= low < high <= 1e10:
+            raise ValueError("Invalid VARI colour range")
+        status = project.analysis.status() if "land" in choices else dict(stats={}, total=0, error="")
+        if status["error"] or len(status["stats"]) < status["total"]:
+            raise ValueError(status["error"] or "Wait for plot statistics to finish before exporting")
+        result["analysis"] = dict(src["analysis"], **status, limits=choice.limits, mode=choice.mode,
+                                  clip=choice.clip, maxzoom=min(PRESETS[request.preset], project.analysis.maxzoom))
     if "ortho" in choices and project.image:
         result["image"] = dict(src["image"], maxzoom=min(PRESETS[request.preset], project.image.maxzoom))
     for key, layer in src["layers"].items():
@@ -56,8 +73,22 @@ def package(project, request):
                                      key=layer["key"] if layer["key"] in fields else "",
                                      values=[k for k in layer["values"] if k in fields])
     result["links"] = [link for link in src["links"] if link[0] in choices and link[2] in choices]
-    if not result["image"] and not result["layers"]:
+    farmers = result["layers"].get("trial")
+    if request.preset == "Vercel" and farmers and not farmers["polygon"]:
+        # Public sites carry only farmers shown in a popup, without their recorded location.
+        linked = {farmer for left, _, right, farmer, _ in result["links"]
+                  if left == "land" and right == "trial" and result["layers"]["land"]["polygon"]}
+        result["links"] = [link for link in result["links"]
+                           if (link[0] != "trial" or link[1] in linked)
+                           and (link[2] != "trial" or link[3] in linked)]
+        farmers.update(bounds=None, outside=0, features=[
+            dict(id=f["id"], geometry=None, bounds=None, attrs=f["attrs"])
+            for f in farmers["features"] if f["id"] in linked])
+    if not result["image"] and not result["layers"] and not result.get("analysis"):
         raise ValueError("Include at least one layer")
+    for key in ("image", "analysis"):
+        if result.get(key):
+            result[key]["minzoom"] = min(result[key]["minzoom"], result[key]["maxzoom"])
     return result
 
 
@@ -70,10 +101,29 @@ def tile_plan(image, z):
     return tiles
 
 
-def estimate(project, preset=None):
+class Heatmap:
+    def __init__(self, analysis, cfg):
+        self.analysis = analysis
+        self.bounds, self.minzoom, self.maxzoom = analysis.bounds, analysis.minzoom, analysis.maxzoom
+        self.limits = cfg["limits"]
+        self.clip = cfg.get("clip", False)
+
+    def tiles(self, coordinates):
+        return [self.analysis.tile(*tile, self.clip, *self.limits) for tile in coordinates]
+
+    def block(self, coordinates):
+        return self.tiles(coordinates)
+
+
+def estimate(project, preset=None, cfg=None):
     project.check()
     base = sum(p.stat().st_size for p in WEB.rglob("*") if p.is_file()) + len(json.dumps(project.manifest))
-    image = project.image
+    cfg = project.manifest if cfg is None else cfg
+    sources = {}
+    if cfg.get("image"):
+        sources["ortho"] = project.image
+    if cfg.get("analysis"):
+        sources["vari"] = Heatmap(project.analysis, cfg["analysis"])
     totals = {}
     # Sampling reads the orthophoto, so keep per-zoom results for the life of this revision.
     sizes = project.__dict__.setdefault("tile_sizes", {})
@@ -81,14 +131,15 @@ def estimate(project, preset=None):
         if preset and preset != label:
             continue
         total = base
-        if image:
-            for z in range(image.minzoom, min(level, image.maxzoom) + 1):
-                if z not in sizes:
+        for kind, image in sources.items():
+            for z in range(min(image.minzoom, level), min(level, image.maxzoom) + 1):
+                key = (kind, z)
+                if key not in sizes:
                     tiles = tile_plan(image, z)
                     stride = max(1, len(tiles) // 12)
                     sample = tiles[stride // 2::stride][:12]
-                    sizes[z] = len(tiles) * (8 + sum(map(len, image.tiles(sample))) / len(sample))
-                total += sizes[z]
+                    sizes[key] = len(tiles) * (8 + sum(map(len, image.tiles(sample))) / len(sample))
+                total += sizes[key]
         totals[label] = round(total)
     return totals
 
@@ -177,15 +228,33 @@ class Exporter:
         self.checkpoint()
         return image.block(group)
 
+    def static_tiles(self, folder, image, cfg):
+        tiles = []
+        for zoom in range(cfg["minzoom"], cfg["maxzoom"] + 1):
+            tiles.extend(tile_plan(image, zoom))
+        if not tiles or len(tiles) > 6000:
+            raise ValueError("Extent unsuitable for compact hosting. Choose a smaller survey.")
+        self.status.update(phase="Writing " + folder.name + " tiles", total=len(tiles), done=0)
+        with ThreadPoolExecutor(4) as workers:
+            for start in range(0, len(tiles), 32):
+                batch = tiles[start:start+32]
+                for (z, x, y), data in zip(batch, workers.map(lambda t: self.render(image, [t])[0], batch)):
+                    self.checkpoint()
+                    path = folder / str(z) / str(x) / f"{y}.webp"
+                    path.parent.mkdir(parents=True, exist_ok=True)
+                    path.write_bytes(data)
+                    self.status["done"] += 1
+
     def archive(self, path, image, cfg):
         tiles = []
-        for z in range(image.minzoom, cfg["maxzoom"] + 1):
+        for z in range(cfg["minzoom"], cfg["maxzoom"] + 1):
             self.checkpoint()
             tiles.extend(tile_plan(image, z))
         tiles.sort(key=lambda t: zxy_to_tileid(*t))
         if not tiles:
             raise ValueError("Empty imagery extent")
-        self.status.update(phase="Writing orthophoto", total=len(tiles))
+        title = "VARI" if isinstance(image, Heatmap) else "Orthophoto"
+        self.status.update(phase="Writing " + title, total=len(tiles), done=0)
         w, s, e, n = image.bounds
         header = dict(tile_type=TileType.WEBP, tile_compression=Compression.NONE,
                       min_lon_e7=round(w * 1e7), min_lat_e7=round(s * 1e7),
@@ -204,7 +273,7 @@ class Exporter:
                     writer.write_tile(zxy_to_tileid(*t), data)
                 self.status["done"] += len(batch)
             self.checkpoint()
-            writer.finalize(header, {"format": "webp", "name": "Orthophoto"})
+            writer.finalize(header, {"format": "webp", "name": title})
         with path.open("rb") as stream:
             def read(offset, length):
                 stream.seek(offset)
@@ -222,13 +291,21 @@ class Exporter:
             staging = OUTPUT / name
             staging.mkdir()
             self.checkpoint()
-            if cfg["image"]:
+            if cfg["image"] or cfg.get("analysis"):
                 self.status.update(phase="Checking disk space")
-                required = estimate(project, preset)[preset]
+                required = estimate(project, preset, cfg)[preset]
                 if shutil.disk_usage(staging).free < 2 * required or shutil.disk_usage(tempfile.gettempdir()).free < required:
                     raise ValueError("Insufficient free space for the estimated archive and temporary tiles")
                 self.checkpoint()
-                self.archive(staging / "ortho.pmtiles", project.image, cfg["image"])
+                def publish(name, image, layer):
+                    if cfg.get("staticTiles"):
+                        self.static_tiles(staging / name, image, layer)
+                    else:
+                        self.archive(staging / (name + ".pmtiles"), image, layer)
+                if cfg["image"]:
+                    publish("ortho", project.image, cfg["image"])
+                if cfg.get("analysis"):
+                    publish("vari", Heatmap(project.analysis, cfg["analysis"]), cfg["analysis"])
             self.status.update(phase="Packaging viewer")
             shutil.copytree(WEB, staging, dirs_exist_ok=True)
             manifest = staging / "config.json"
@@ -237,6 +314,8 @@ class Exporter:
             json.loads(manifest.read_text(encoding="utf-8"))
             project.check()
             size = sum(p.stat().st_size for p in staging.rglob("*") if p.is_file())
+            if cfg.get("staticTiles") and size > 100_000_000:
+                raise ValueError("Export exceeds 100 MB. Exclude a layer or use a PMTiles host.")
             slug = re.sub("[^a-z0-9]+", "-", cfg["title"].lower()).strip("-")[:70] or "survey"
             target = OUTPUT / f"{slug}-{preset.lower()}-{self.status['id'][:8]}"
             with self.lock:

@@ -16,27 +16,29 @@ GEOD = Geod(ellps="WGS84")
 
 class Source(BaseModel):
     path: str
+    dbf: str = ""
+    prj: str = ""
+    cpg: str = ""
     crs: str = ""
     encoding: str = ""
     key: str = ""
     values: list[str] | None = Field(default=None, max_length=2)
 
 
-def companions(path):
-    files = {}
-    for item in path.parent.iterdir():
-        ext = item.suffix.lower()
-        if item.stem == path.stem and ext in (".dbf", ".prj", ".cpg", ".shp"):
-            if ext in files:
-                raise ValueError(f"Ambiguous {ext} files for {path.name}")
-            files[ext] = item
+def companions(source):
+    files = {".shp": Path(source.path)}
+    for ext in ("dbf", "prj", "cpg"):
+        name = getattr(source, ext)
+        if name:
+            files["." + ext] = Path(name)
+    if source.cpg and not source.dbf:
+        raise ValueError("Choose a DBF for the selected CPG")
     return files
 
 
-def attributes(files, source, count, warnings):
+def attributes(files, source, count):
     dbf = files.get(".dbf")
     if not dbf:
-        warnings.append("Missing .dbf · geometry only")
         return [], {}
     encoding = source.encoding.strip()
     if not encoding and ".cpg" in files:
@@ -47,8 +49,7 @@ def attributes(files, source, count, warnings):
     codecs.lookup(encoding)
     with dbf.open("rb") as stream, shapefile.Reader(dbf=stream, encoding=encoding) as table:
         if table.numRecords != count:
-            warnings.append(f"DBF has {table.numRecords} rows for {count} shapes · attributes skipped")
-            return [], {}
+            raise ValueError(f"DBF has {table.numRecords} rows for {count} shapes")
         names = []
         for field in table.fields[1:]:
             base = field[0] or "Field"
@@ -87,9 +88,11 @@ def geometry_stream(path):
     return io.BytesIO(data), count
 
 
-def read_vector(source, role, footprint=None):
+def read_vector(source, role, footprint=None, *, image=None):
+    if image is not None:
+        footprint = image.footprint
     path = Path(source.path)
-    files = companions(path)
+    files = companions(source)
     warnings = []
     if source.crs.strip():
         crs = CRS.from_user_input(source.crs.strip())
@@ -101,13 +104,16 @@ def read_vector(source, role, footprint=None):
     convert = Transformer.from_crs(crs, 4326, always_xy=True)
     stream, count = geometry_stream(path)
     try:
-        fields, rows = attributes(files, source, count, warnings)
+        fields, rows = attributes(files, source, count)
     except (UnicodeError, LookupError, ValueError, struct.error, shapefile.ShapefileException) as exc:
-        warnings.append(f"Check DBF and encoding · {exc}")
-        fields, rows = [], {}
+        raise ValueError(f"Check selected DBF and encoding · {exc}") from exc
+    values = source.values
+    if values is None:
+        values = [name for name in fields if name.lower().startswith("vari")][:2]
     features = []
     skipped = []
     outside = 0
+    next_id = count + 1
     with shapefile.Reader(shp=stream) as reader:
         kind = reader.shapeTypeName
         if not kind.startswith(("POLYGON", "POINT", "MULTIPOINT")):
@@ -126,22 +132,38 @@ def read_vector(source, role, footprint=None):
             if not (-180 <= west <= east <= 180 and -85.05113 <= south <= north <= 85.05113):
                 raise ValueError(f"Check CRS for record {number} · position outside map")
             attrs = rows.get(number, {})
-            entry = dict(id=number, geometry=mapping(geom), attrs=attrs, bounds=geom.bounds)
-            if polygon:
-                parts = geom.geoms if geom.geom_type == "MultiPolygon" else [geom]
-                entry["area"] = sum(abs(GEOD.geometry_area_perimeter(orient(p))[0]) for p in parts)
-            if footprint is not None and not footprint.intersects(geom):
-                outside += 1
-            features.append(entry)
-    if not features:
+            # Each observation needs independent image masking, plot links and map selection.
+            multipart = role == "vari" and geom.geom_type == "MultiPoint"
+            observations = geom.geoms if multipart else [geom]
+            for part, geom in enumerate(observations, 1):
+                feature_id = number
+                if part > 1:
+                    feature_id = next_id
+                    next_id += 1
+                entry = dict(id=feature_id, geometry=mapping(geom), attrs=attrs, bounds=geom.bounds)
+                if polygon:
+                    parts = geom.geoms if geom.geom_type == "MultiPolygon" else [geom]
+                    entry["area"] = sum(abs(GEOD.geometry_area_perimeter(orient(p))[0]) for p in parts)
+                covered = footprint is None or footprint.intersects(geom)
+                if covered and image is not None and (role == "vari" or values) and geom.geom_type == "Point":
+                    covered = image.visible_point(geom)
+                if not covered:
+                    outside += 1
+                    if role == "vari":
+                        continue
+                    entry["outside"] = True
+                if multipart:
+                    entry.update(recordId=number, part=part)
+                features.append(entry)
+    if not features and not outside:
         raise ValueError("No usable records. Check geometry and CRS.")
     if skipped:
         listed = ", ".join(f"#{n}" for n in skipped[:8]) + (" …" if len(skipped) > 8 else "")
         warnings.append(f"{len(skipped)} empty, deleted or invalid records skipped · {listed}")
-    bounds = [op(f["bounds"][i] for f in features) for i, op in enumerate([min, min, max, max])]
-    values = source.values
-    if values is None:
-        values = [name for name in fields if name.lower().startswith("vari")][:2]
+    if features:
+        bounds = [op(f["bounds"][i] for f in features) for i, op in enumerate([min, min, max, max])]
+    else:
+        bounds = footprint.bounds
     return dict(role=role, fields=fields, key=source.key, values=values,
                 polygon=polygon, features=features, bounds=bounds, warnings=warnings, outside=outside)
 
@@ -154,6 +176,14 @@ def validate_fields(layer):
     for name in [layer["key"], *values]:
         if name and name not in fields:
             raise ValueError(f"Missing field {name}. Review the field mapping.")
+
+
+def mark_plot_coverage(land, vari):
+    """Check geometry independently of any shared IDs used for popup links."""
+    plots = STRtree([shape(f["geometry"]) for f in land["features"]])
+    for feature in vari["features"]:
+        point = shape(feature["geometry"])
+        feature["inPlot"] = bool(plots.query(point, predicate="covered_by").size)
 
 
 def spatial_match(first, second):
