@@ -7,7 +7,7 @@ Updated 21 December 2026. The local viewer, saved surveys, raster VARI analysis,
 | Item | Status |
 | --- | --- |
 | Project and folder | `VARI Viewer`, folder `/home/sowad/codes/ants-codes/vari_viewer` (renamed from `g_delta_viewer`). The viewer window says **Vari Analysis**. |
-| Git | Branch `main`, commit `24d5d1d`, in sync with `origin/main` on `ShafayetSadik/g_delta_viewer` (private). The branch `vari-viewer` is identical to `main` and can be deleted. The GitHub repository still has the old name. |
+| Git | Branch `main`, in sync with `origin/main` on `ShafayetSadik/g_delta_viewer` (private). `main` is the only branch. The GitHub repository still has the old name. |
 | Tests | 24 unit tests pass (`.venv/bin/python -m unittest discover -s tests`). |
 | Linux launcher | `run.sh` tested from scratch in a clean `ubuntu:24.04` container: installs Python and zenity, builds `.venv`, installs packages, starts the server, passes the 24 tests, and a second run skips setup. |
 | Windows launcher | `run.bat` **only partly verified** under Wine (silent Python 3.12.10 install, `.venv-win` creation and package install worked). The python.org download step and the server start could not be tested there. It needs one trial on a real Windows PC. |
@@ -62,8 +62,8 @@ Updated 21 December 2026. The local viewer, saved surveys, raster VARI analysis,
 - `startScreen(canClose)` lists saved surveys with **Open**, **Edit files**, **Remove** (confirm) and **New survey**. On first launch with none saved it shows the form and cannot be closed with Escape. The header **Open** button calls `startScreen(!!cfg.layers)`.
 - `openDialog(options, id, problem)` prefills the form. `vectorInput` has `set()` and restores the saved key and values (a bug that erased Shared plot ID and VARI mappings on edit was fixed).
 - The default display mode is **Plot average** when plots exist (`averages` is listed first). The legend labels use separate spans (this fixed "-0.20.6").
-- `plotSummary()` shows a plot's mean VARI plus the provisional crop stage and advice chosen from `STAGES` by that mean (limits −0.01, −0.03, −0.05; means outside the supplied −0.005 to −0.080 guide use the nearest stage). It reads the `analysis` layer, so a VARI GeoTIFF and RGB calculation behave the same. The other statistics stay in the manifest and cache but are not displayed. It replaced the fixed "Rice near harvest" note.
-- The VARI card has `max-height: min(420px, 50dvh)` and scrolls.
+- `plotSummary()` shows a plot's mean VARI plus the provisional crop stage and advice chosen from `STAGES` by that mean (limits 0.3, 0.15, 0.05, −0.01, −0.03, −0.05; harvest advice starts at 0.05 and below, and the last stage also covers means below −0.080). `variGuide()` adds the six-row **What VARI values mean** table from `GUIDE` and highlights the plot's row with `aria-current`. It reads the `analysis` layer, so a VARI GeoTIFF and RGB calculation behave the same. The other statistics stay in the manifest and cache but are not displayed. It replaced the fixed "Rice near harvest" note.
+- The VARI card has `max-height: min(440px, 50dvh)` and scrolls.
 - Theme key is `vari-viewer-theme`; the bootstrap script in `index.html` falls back once to `g-delta-theme`. The default is light.
 - `attributes()` uses `f.geometry?.type` because exported farmer records have no geometry.
 
@@ -228,4 +228,4 @@ Rasterio warns `NotGeoreferencedWarning` once per process when export workers st
   - Rename the GitHub repository from `g_delta_viewer` (done on GitHub, then update the local remote).
   - Correct the git author email (see section 7).
   - Stop the stale Codex server on port 8766.
-  - Delete the `vari-viewer` branch on GitHub and unused folders in `exports/`.
+  - Delete unused folders in `exports/`.

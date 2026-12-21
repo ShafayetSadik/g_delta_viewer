@@ -100,9 +100,9 @@ Each vector section has separate **Geometry (.shp)**, **Attributes (.dbf)**, **P
 | Display controls | Mode, opacity, legend toggle, **Only inside farmer plots** (off at start) and **Colour range**. The legend shows low and high values without running together. |
 | Colour range | Default −0.2 to 0.6 (fixed display constant, no data-derived or documented source). Invalid or reversed ranges are refused. Statistics ignore the range. |
 | Plot statistics | Background, one plot at a time, resumable from `state/vari/`. Mean, median, minimum, maximum, population standard deviation, valid pixel count and coverage. NoData, non-finite and off-footprint pixels excluded. White margins excluded when masking is on. |
-| Plot popup | Heading **VARI analysis**, **Mean VARI**, provisional crop stage and advice. No other statistics. Separately dismissible, reopened with **Show VARI**. A plot with no valid pixels says so. |
+| Plot popup | Heading **VARI analysis**, **Mean VARI**, provisional crop stage and advice, then the **What VARI values mean** table with the plot's row highlighted. No other statistics. Separately dismissible, reopened with **Show VARI**. A plot with no valid pixels says so. |
 | Calculating | "Calculating plot statistics…" until the plot is done. |
-| Crop stage | Chosen from the plot mean using `STAGES`: above −0.010 early, above −0.030 active, above −0.050 late, otherwise advanced maturity. Means outside the supplied guide (−0.005 to −0.080) use the nearest stage. Same for GeoTIFF and RGB-derived VARI and for exports. |
+| Crop stage | Chosen from the plot mean using `STAGES`: above +0.300, +0.150 and +0.050 the matching pre-ripening stage without harvest advice, above −0.010 early, above −0.030 active, above −0.050 late, otherwise advanced maturity. Means from −0.005 to +0.050 use early ripening and means below −0.080 use the last stage. Same for GeoTIFF and RGB-derived VARI and for exports. |
 
 ## 5. Interface acceptance
 
@@ -213,4 +213,4 @@ The original software-rendered p95 highlight time was 153 ms against the 100 ms 
 3. Provide the crop-stage advice in Bangla or make it editable per survey.
 4. Rename the GitHub repository from `g_delta_viewer` to match the project name.
 5. Correct the git author email, which blocks Vercel deploys from inside the repository.
-6. Stop the old server on port 8766, delete the `vari-viewer` branch and clear unused folders in `exports/`.
+6. Stop the old server on port 8766 and clear unused folders in `exports/`.

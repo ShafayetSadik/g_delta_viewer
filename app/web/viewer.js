@@ -339,8 +339,11 @@ function collapse(value) {
 }
 
 // Provisional rice stages by plot mean VARI, greenest first. Each applies above its lower limit.
-// Means beyond either end use the nearest stage.
+// Means below the last limit use the last stage. Harvest advice starts at ripening.
 const STAGES = [
+  [0.3, 'Vegetative / Tillering', 'Not ripening yet. Continue crop monitoring.'],
+  [0.15, 'Tillering / Flowering', 'Not ripening yet. Continue crop monitoring.'],
+  [0.05, 'Reproductive', 'Not ripening yet. Continue crop monitoring.'],
   [-0.01, 'Early / ongoing ripening', 'Continue crop monitoring. Inspect panicles and grain development. ' +
     'Start planning harvesting equipment and labour. Do not cut yet based on VARI alone.'],
   [-0.03, 'Active ripening', 'Inspect grain maturity in different parts of the field. Gradually reduce irrigation ' +
@@ -352,6 +355,28 @@ const STAGES = [
     'to minimize shattering and post-harvest losses.'],
 ];
 
+// Lower limit, range as shown, greenness and possible rice condition.
+const GUIDE = [
+  [0.3, '+0.30 to +1.00', 'Strong', 'Vegetative / Tillering'],
+  [0.15, '+0.15 to +0.30', 'Moderate–strong', 'Tillering / Flowering'],
+  [0.05, '+0.05 to +0.15', 'Moderate', 'Reproductive'],
+  [-0.01, '0.00 to +0.05', 'Weak', 'Early ripening'],
+  [-0.05, '−0.01 to −0.05', 'Reduced', 'Ripening'],
+  [-Infinity, '−0.05 to −0.10', 'Very low', 'Late ripening / Maturity'],
+];
+
+function variGuide(mean) {
+  const current = GUIDE.find(([limit]) => mean > limit);
+  const row = (tag, cells) => element('tr', '', ...cells.map(cell => element(tag, '', cell)));
+  const rows = GUIDE.map(entry => {
+    const line = row('td', entry.slice(1));
+    if (entry === current) line.setAttribute('aria-current', 'true');
+    return line;
+  });
+  return element('table', 'vari-guide', element('caption', '', 'What VARI values mean'),
+    element('thead', '', row('th', ['VARI', 'Greenness', 'Rice condition'])), element('tbody', '', ...rows));
+}
+
 function plotSummary(layer, id) {
   const stats = layer.stats[id];
   if (!stats) return message(layer.error || 'Calculating plot statistics…');
@@ -360,7 +385,8 @@ function plotSummary(layer, id) {
   return element('div', 'plot-summary',
     element('div', 'spread', 'Mean VARI', element('strong', '', stats.mean.toFixed(4))),
     element('section', 'advice', element('h4', '', 'Crop stage (provisional)'),
-      element('strong', '', stage), element('p', '', advice)));
+      element('strong', '', stage), element('p', '', advice)),
+    variGuide(stats.mean));
 }
 
 function heatTiles(layer) {

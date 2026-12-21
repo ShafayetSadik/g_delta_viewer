@@ -128,14 +128,17 @@ The popup picks the message from the plot's mean VARI:
 
 | Mean VARI | Crop stage (provisional) | Advice in short |
 | --- | --- | --- |
-| above −0.010 | Early / ongoing ripening | Keep monitoring, inspect panicles and grain, plan equipment and labour. Do not cut based on VARI alone. |
+| above +0.050 | Reproductive, Tillering / Flowering (above +0.150) or Vegetative / Tillering (above +0.300) | Not ripening yet. Continue crop monitoring. |
+| +0.050 to above −0.010 | Early / ongoing ripening | Keep monitoring, inspect panicles and grain, plan equipment and labour. Do not cut based on VARI alone. |
 | −0.010 to above −0.030 | Active ripening | Inspect grain maturity, gradually reduce irrigation, prepare drainage and harvest arrangements. |
 | −0.030 to above −0.050 | Late ripening | Check for 80–85% straw-coloured grains and measure moisture. Harvest at around 20–25% if grains are firm. |
 | −0.050 and below | Advanced maturity / potential harvest stage | Assess harvest readiness immediately. If mature, harvest without delay and arrange threshing, cleaning and drying. |
 
-The supplied guide covers −0.005 to −0.080 only. Means outside it use the nearest stage. In the Banurabad survey that is 48 of 122 plots: 26 above −0.005 and 22 below −0.080.
+The supplied harvest advice covers −0.005 to −0.080 only. Means from −0.005 to +0.050 use the early ripening advice (18 Banurabad plots) and means below −0.080 use the last stage (22 plots). Eight plots are above +0.050 and get no harvest advice.
 
-The same rules apply to a VARI GeoTIFF and to **Calculate from orthophoto**, in every survey and export. The guide is for ripening rice, so it does not suit a survey flown earlier in the season or another crop. Point or polygon observations have no plot mean and show their readings without a stage. The ranges and English wording are in `STAGES` in `app/web/viewer.js`.
+Below the advice, **What VARI values mean** lists six VARI ranges with their greenness and possible rice condition, and highlights the row for the clicked plot. The supplied ranges leave −0.01 to 0.00 unassigned; the viewer highlights the 0.00 to +0.05 row there. Means below −0.10 highlight the last row.
+
+The same rules apply to a VARI GeoTIFF and to **Calculate from orthophoto**, in every survey and export. Both tables are for rice and do not suit another crop. Point or polygon observations have no plot mean and show their readings without a stage. The ranges and English wording are in `STAGES` and `GUIDE` in `app/web/viewer.js`.
 
 ### Other details
 
