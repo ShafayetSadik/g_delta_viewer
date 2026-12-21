@@ -91,9 +91,23 @@ class RecoveryTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "Survey files changed"):
             survey.check()
 
+    def test_farmer_info_needs_plot_boundaries(self):
+        import server
+        survey = project.Survey(trial=Source(path=str(self.points)))
+        with patch.object(project, "STATE", self.root / "surveys"), patch.object(server, "current", None):
+            with self.assertRaises(server.HTTPException) as caught:
+                server.open_project(survey)
+            self.assertIn("Add farmer boundaries", caught.exception.detail)
+            self.assertFalse((self.root / "surveys").exists())
+
     def test_surveys_autosave_and_start_closed(self):
         import server
-        survey = project.Survey(title="Field A", trial=Source(path=str(self.points)))
+        plots = self.root / "plots.shp"
+        with shapefile.Writer(str(plots), shapeType=5) as writer:
+            writer.field("id", "N")
+            writer.poly([[[89.470, 22.671], [89.470, 22.672], [89.471, 22.672], [89.471, 22.671], [89.470, 22.671]]])
+            writer.record(1)
+        survey = project.Survey(title="Field A", land=Source(path=str(plots)), trial=Source(path=str(self.points)))
         with patch.object(project, "STATE", self.root / "surveys"), patch.object(project, "DATA", self.root), \
                 patch.object(server, "current", None), patch.object(server, "current_id", ""):
             self.assertEqual(server.config(), {"local": True})
@@ -102,7 +116,7 @@ class RecoveryTests(unittest.TestCase):
             self.assertEqual(server.config()["revision"], opened["revision"])
             listed = server.surveys()
             self.assertEqual(listed["active"], opened["id"])
-            self.assertEqual([(e["title"], e["files"]) for e in listed["surveys"]], [("Field A", ["points.shp"])])
+            self.assertEqual([(e["title"], e["files"]) for e in listed["surveys"]], [("Field A", ["plots.shp", "points.shp"])])
             self.assertEqual(server.survey_options(opened["id"])["options"], survey)
 
             edited = survey.model_copy(update={"title": "Field B"})

@@ -126,6 +126,8 @@ def open_project(survey: Survey, id: str = ""):
     global current, current_id
     with lock:
         try:
+            if survey.trial and not survey.land:
+                raise ValueError("Add farmer boundaries to see farmer information. Farmer records are shown through plots.")
             candidate = Project(survey)
             survey_id = save_survey(survey, id)
         except Exception as exc:

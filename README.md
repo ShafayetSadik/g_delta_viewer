@@ -108,6 +108,20 @@ The saved survey named **Banurabad** uses these files (all in `data/`):
 
 Choose only one VARI source: raster, RGB calculation or point/polygon data.
 
+### When a file is missing
+
+Every file is optional, but the form refuses an empty survey ("Choose at least one survey file"). What you get without each file:
+
+| Missing | What happens |
+| --- | --- |
+| VARI analysis | Works. The orthophoto and plots show and a plot click shows the plot and farmer card. There is no VARI popup, crop stage, value guide, **Plot average** or **Pixel heatmap**. |
+| Orthophoto | Works. The plots and VARI show on a blank background. **Hide white image margins** is unavailable, so statistics are not clipped to the photo. **Calculate from orthophoto** needs the orthophoto. |
+| Farmer boundaries | VARI shows only as a heatmap ("Add farmer boundaries for plot statistics"). There are no plot clicks, plot averages or crop stages. |
+| Farmer information | Works. Plots show only their own attributes. |
+| Farmer information given without Farmer boundaries | Refused: "Add farmer boundaries to see farmer information". Farmer records appear only through plots. |
+
+Exporting needs at least one drawable layer.
+
 ## Inspect a plot
 
 1. **Layers** (bottom left) toggles the imagery, farmer boundaries and the VARI layer. Expand a row for opacity, **Fit layer**, record selection and the legend.

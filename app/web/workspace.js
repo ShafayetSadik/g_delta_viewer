@@ -192,7 +192,7 @@ export async function openDialog(options = null, id = '', problem = '') {
   const photo = fileInput('Orthophoto (.tif)', 'tif');
   const mask = check('Hide white image margins', false);
   const land = vectorInput('Farmer boundaries', 'Polygon SHP for clickable plots. DBF optional.');
-  const farmers = vectorInput('Farmer information', 'Add a point SHP and DBF if plots lack farmer details.');
+  const farmers = vectorInput('Farmer information', 'Point SHP and DBF with farmer details. Needs Farmer boundaries to show on plots.');
   const vari = vectorInput('VARI observations', 'Map layer with readings in a separate popup.');
   const mode = select([['vector', 'Point or polygon data (.shp + .dbf)'],
     ['raster', 'VARI GeoTIFF'], ['rgb', 'Calculate from orthophoto'], ['none', 'None']],
